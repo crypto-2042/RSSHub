@@ -96,7 +96,11 @@ async function handler(ctx: Context) {
     const legacyState = $('script[data-id="__app_data_for_ssr__"]').text();
     const hydrationState = $('script[data-okfe-hydration-state]')
         .toArray()
-        .map((script) => $(script).text().match(/window\.__INIT_STATE__\.appContext\s*=\s*parseData\(("(?:[^"\\]|\\.)*")/))
+        .map((script) =>
+            $(script)
+                .text()
+                .match(/window\.__INIT_STATE__\.appContext\s*=\s*parseData\(("(?:[^"\\]|\\.)*")/)
+        )
         .find(Boolean);
     if (!hydrationState && !legacyState) {
         throw new Error('OKX announcement page is missing its hydration state');
