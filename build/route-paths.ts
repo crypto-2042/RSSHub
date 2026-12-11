@@ -2706,7 +2706,7 @@ export type RoutePath =
   | `/podwise/explore/:type`
   | `/polimi/news/:language?`
   | `/polymarket/event/:slug`
-  | `/polymarket/events/:tagSlug?`
+  | `/polymarket/events/:tagSlug?/:mode?`
   | `/polymarket/leaderboard/:category?/:timePeriod?`
   | `/polymarket/positions/:address`
   | `/polymarket/search/:query`
