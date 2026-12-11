@@ -93,9 +93,18 @@ async function handler(ctx: Context) {
     const data = await ofetch(`${baseUrl}/zh-hans/help/section/announcements-${section}`);
     const $ = load(data);
 
-    const ssrData = JSON.parse($('script[data-id="__app_data_for_ssr__"]').text());
+    const legacyState = $('script[data-id="__app_data_for_ssr__"]').text();
+    const hydrationState = $('script[data-okfe-hydration-state]')
+        .toArray()
+        .map((script) => $(script).text().match(/window\.__INIT_STATE__\.appContext\s*=\s*parseData\(("(?:[^"\\]|\\.)*")/))
+        .find(Boolean);
+    if (!hydrationState && !legacyState) {
+        throw new Error('OKX announcement page is missing its hydration state');
+    }
+    // OKX embeds the JSON as a string literal. Decode it without executing page scripts.
+    const ssrData = hydrationState ? JSON.parse(JSON.parse(hydrationState[1])) : JSON.parse(legacyState);
     const itemsTemp: Array<{ title: string; link: string; pubDate: Date }> =
-        ssrData?.appContext?.initialProps?.sectionData?.articleList?.list?.map((item: { title: string; slug: string; publishTime: string }) => ({
+        ssrData?.appContext?.initialProps?.sectionData?.articleList?.list?.map((item: { title: string; slug: string; publishTime: number | string }) => ({
             title: item.title,
             link: `${baseUrl}/zh-hans/help/${item.slug}`,
             pubDate: new Date(item.publishTime),
@@ -106,7 +115,7 @@ async function handler(ctx: Context) {
             cache.tryGet(item.link, async () => {
                 const response = await got(item.link);
                 const $ = load(response.data);
-                const content = $('div[class^="index_richTextContent"]').html();
+                const content = $('div[class^="richTextContent-"], div[class^="index_richTextContent"]').html();
 
                 return {
                     ...item,
